@@ -1,0 +1,24 @@
+.github/actions/setup-build-env/action.yml
+  h_4db53f42b9be42 20
+.github/workflows/custom-flavor-release.yml
+  h_4db53f42b9be42 153,189,377
+.github/workflows/megalinter.yml
+  h_4db53f42b9be42 79
+action.yml
+  h_4db53f42b9be42 112,115
+ci/gitlab/run.sh
+  h_4db53f42b9be42 14
+uv.lock
+  h_4db53f42b9be42 16,21,23,215,217,219,260,262,264-337
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2064a28b8a5a06c4755174560a9c772d025f35d3",
+  "prompts": {},
+  "humans": {
+    "h_4db53f42b9be42": {
+      "author": "Trevor Vaughan <peiriannydd@gmail.com>"
+    }
+  }
+}
