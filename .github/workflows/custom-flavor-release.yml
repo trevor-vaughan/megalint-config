@@ -180,10 +180,13 @@ jobs:
           fi
           echo "Tag v${RELEASE_VERSION} matches project version ${project_version}"
 
+      # Task only: uv is installed above with its cache disabled, and the
+      # release lane runs no shell tests.
       - name: Install Task
-        uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+        uses: ./.github/actions/setup-build-env
         with:
-          repo-token: ${{ github.token }}
+          enable-uv: "false"
+          enable-bats: "false"
 
       - name: Install cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
@@ -240,16 +243,18 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      # The anchors below are reused by "Push multi-platform image" so the
+      # image that is smoke-tested and scanned is built exactly as shipped.
       - name: Build image for testing
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: ${{ steps.context.outputs.context }}
-          file: ${{ steps.context.outputs.dockerfile }}
+          context: &build-context ${{ steps.context.outputs.context }}
+          file: &build-file ${{ steps.context.outputs.dockerfile }}
           load: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
           tags: megalinter-custom-flavor:test
-          build-args: |
+          build-args: &build-args |
             BUILD_DATE=${{ github.event.head_commit.timestamp || github.event.repository.updated_at }}
             BUILD_REVISION=${{ github.sha }}
             BUILD_VERSION=${{ steps.identity.outputs.composite || steps.upstream.outputs.upstream_version }}
@@ -338,17 +343,14 @@ jobs:
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: ${{ steps.context.outputs.context }}
-          file: ${{ steps.context.outputs.dockerfile }}
+          context: *build-context
+          file: *build-file
           platforms: linux/amd64,linux/arm64
           push: true
           cache-from: type=gha
           provenance: mode=max
           sbom: true
-          build-args: |
-            BUILD_DATE=${{ github.event.head_commit.timestamp || github.event.repository.updated_at }}
-            BUILD_REVISION=${{ github.sha }}
-            BUILD_VERSION=${{ steps.identity.outputs.composite || steps.upstream.outputs.upstream_version }}
+          build-args: *build-args
           tags: ${{ steps.imagetags.outputs.tags }}
           labels: |
             org.opencontainers.image.title=MegaLinter Custom Flavor

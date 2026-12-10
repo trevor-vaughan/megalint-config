@@ -583,6 +583,35 @@ def test_find_descriptors_dir_picks_highest_version(tmp_path: Path):
     assert result == cache / "megalinter-v10.0.0" / "megalinter" / "descriptors"
 
 
+def _write_descriptor(directory: Path, name: str, body: str) -> None:
+    (directory / f"{name}.megalinter-descriptor.yml").write_text(body)
+
+
+@pytest.mark.parametrize(
+    "loader",
+    ["load_descriptor_ids", "cargo_toolchain_linter_keys"],
+)
+def test_descriptor_loaders_reject_invalid_yaml(tmp_path: Path, loader: str):
+    _write_descriptor(tmp_path, "broken", "descriptor_id: [unclosed\n")
+    with pytest.raises(validate_config.ConfigError, match="broken"):
+        getattr(validate_config, loader)(tmp_path)
+
+
+def test_descriptor_loaders_skip_non_mapping_descriptors(tmp_path: Path):
+    _write_descriptor(tmp_path, "list", "- not\n- a mapping\n")
+    _write_descriptor(
+        tmp_path,
+        "rust",
+        "descriptor_id: RUST\n"
+        "install:\n  cargo: [clippy]\n"
+        "linters:\n  - linter_name: clippy\n",
+    )
+    assert validate_config.load_descriptor_ids(tmp_path) == {"RUST"}
+    assert validate_config.cargo_toolchain_linter_keys(tmp_path) == {
+        "RUST_CLIPPY",
+    }
+
+
 def test_resolve_ref_strips_only_pointer_prefix():
     # A $ref pointing at a definitions key literally named "#foo".
     # lstrip("#/") would wrongly strip the leading '#' of that key too.

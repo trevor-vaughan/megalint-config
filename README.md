@@ -17,7 +17,7 @@ The canonical artifact is `.mega-linter.yml` — designed to be consumed by othe
 ## What's in here
 
 | Path                                           | Purpose                                                                                                                                                                                                                                           |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `.mega-linter.yml`                             | The shared MegaLinter profile. Linters enabled, disabled, and configured.                                                                                                                                                                         |
 | `.mega-linter.d/`                              | Drop-in directory for shared sub-configs (`.markdownlint.json`, `.devskim.json`, `.jscpd.json`, `.grype.yaml`, …). Anything here is auto-mounted into target repos at the workspace root, unless the target already supplies a file of that name. |
 | `Taskfile.yml`                                 | Top-level task entrypoint.                                                                                                                                                                                                                        |
@@ -27,7 +27,7 @@ The canonical artifact is `.mega-linter.yml` — designed to be consumed by othe
 | `.github/workflows/megalinter.yml`             | CI workflow that runs MegaLinter on every push and PR.                                                                                                                                                                                            |
 
 > **Note — KICS removed for supply-chain safety.** `REPOSITORY_KICS` was dropped from the shared profile after a reported upstream supply-chain compromise. It is absent from `ENABLE_LINTERS`, so the slim flavor image no longer builds or ships the KICS binary. MegaLinter 10 has since removed the linter entirely, so it is no longer listed under `DISABLE_LINTERS` either — there is nothing left to disable. Infrastructure-as-code misconfiguration coverage is retained via `REPOSITORY_CHECKOV` and `REPOSITORY_TRIVY`.
-
+>
 > **Note — linters withdrawn in MegaLinter 10.** Upstream removed 14 linters and deleted the `API`, `MAKEFILE` and `PUPPET` descriptors. Three affected this profile:
 >
 > - `MAKEFILE_CHECKMAKE` — **Makefile linting is no longer available** from MegaLinter at all. No replacement exists.
@@ -43,7 +43,7 @@ This repo also publishes a **custom MegaLinter flavor image** to `ghcr.io/trevor
 ### Image tags — read this before you pin
 
 | Tag                  | Meaning                                                                                                                                                                   | Use it when                                                               |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+|----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
 | `:latest`            | **Always the freshest build.** Moved by every release _and_ by the weekly refresh that rebuilds on the newest upstream MegaLinter. **Not stable** — it changes under you. | You want the newest linters and CVE data and do not need reproducibility. |
 | `:X.Y.Z-mlA.B.C`     | **Immutable release.** `X.Y.Z` is this repo's release; `mlA.B.C` is the exact upstream MegaLinter it wraps. Never moves.                                                  | You need a reproducible, auditable scan. **Pin this** (or a digest).      |
 | `:X.Y.Z-rcN-mlA.B.C` | Pre-release. Immutable and pullable for testing. **Never** becomes `:latest`.                                                                                             | You are validating a release candidate.                                   |
@@ -178,7 +178,7 @@ This split exists because the release pipeline uses two attestation backends: `c
 **Behavior by image origin and tool availability:**
 
 | Image                      | cosign found                          | cosign missing              |
-| -------------------------- | ------------------------------------- | --------------------------- |
+|----------------------------|---------------------------------------|-----------------------------|
 | `ghcr.io/trevor-vaughan/*` | Hard-fail on any verification failure | Hard-fail (cosign required) |
 | Any other image            | Warn on verification failure          | Warn and skip               |
 
@@ -395,7 +395,7 @@ ghcr.io/trevor-vaughan/megalinter-custom-flavor
 Each release publishes three tags:
 
 | Tag            | Example          | Meaning                                                  |
-| -------------- | ---------------- | -------------------------------------------------------- |
+|----------------|------------------|----------------------------------------------------------|
 | `latest`       | `latest`         | Most recent build from `main`                            |
 | `<semver>`     | `10.2.0`         | Matches the upstream MegaLinter version used as the base |
 | `sha-<commit>` | `sha-abc1234...` | Pinned to the exact commit that triggered the build      |
@@ -405,7 +405,7 @@ Pin to a semver tag for reproducibility; use `latest` only in development or whe
 ### When the image is built
 
 | Trigger  | Branch | Condition                                            |
-| -------- | ------ | ---------------------------------------------------- |
+|----------|--------|------------------------------------------------------|
 | Push     | `main` | Changes to `.mega-linter.yml`                        |
 | Schedule | `main` | Weekly (Sunday 6 AM UTC)                             |
 | Manual   | any    | `workflow_dispatch` with optional `base_image` input |

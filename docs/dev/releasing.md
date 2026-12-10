@@ -5,7 +5,7 @@ How the release machinery works and why it is built this way. For how to _cut_ a
 ## Components
 
 | Path                                          | Role                              |
-| --------------------------------------------- | --------------------------------- |
+|-----------------------------------------------|-----------------------------------|
 | `.taskfiles/release.yml`                      | `release:bump`, `release:current` |
 | `.taskfiles/scripts/release-bump.sh`          | Every release invariant           |
 | `.taskfiles/scripts/changelog-section.sh`     | One release's notes, for CI       |
