@@ -1,0 +1,29 @@
+.github/workflows/custom-flavor-release.yml
+  s_fc2758462eb880::t_540aed299015c7 153,189,377
+.github/workflows/megalinter.yml
+  s_fc2758462eb880::t_540aed299015c7 79
+action.yml
+  s_fc2758462eb880::t_540aed299015c7 112,115
+ci/gitlab/run.sh
+  s_fc2758462eb880::t_540aed299015c7 14
+.github/actions/setup-build-env/action.yml
+  s_fc2758462eb880::t_540aed299015c7 20
+uv.lock
+  s_fc2758462eb880::t_ff658c827e2f15 16,21,23,215,217,219,260,262,264-337
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "24a3a2a6e7d9bcc9be3a4d44095c303d7f9f5d45",
+  "prompts": {},
+  "sessions": {
+    "s_fc2758462eb880": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "843099df-31dd-4b55-aec6-7f6d4197d9d1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
