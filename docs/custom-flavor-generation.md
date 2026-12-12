@@ -78,7 +78,7 @@ task flavor:test
 ### Core Tasks
 
 | Task              | Description                               | Dependencies    |
-| ----------------- | ----------------------------------------- | --------------- |
+|-------------------|-------------------------------------------|-----------------|
 | `flavor:generate` | Generate custom flavor from configuration | flavor:clone    |
 | `flavor:validate` | Validate generated flavor structure       | flavor:generate |
 | `flavor:unit`     | Run unit tests for flavor generation      | None            |
@@ -91,7 +91,7 @@ task flavor:test
 #### `flavor:generate`
 
 | Variable             | Default            | Description                                                 |
-| -------------------- | ------------------ | ----------------------------------------------------------- |
+|----------------------|--------------------|-------------------------------------------------------------|
 | `CONFIG_FILE`        | `.mega-linter.yml` | MegaLinter configuration file path                          |
 | `OUTPUT_DIR`         | `./custom-flavor`  | Output directory for generated files                        |
 | `FLAVOR_NAME`        | `shared-config`    | Name of the custom flavor                                   |
@@ -100,13 +100,13 @@ task flavor:test
 #### `flavor:validate`
 
 | Variable     | Default           | Description                       |
-| ------------ | ----------------- | --------------------------------- |
+|--------------|-------------------|-----------------------------------|
 | `FLAVOR_DIR` | `./custom-flavor` | Directory containing flavor files |
 
 #### `flavor:build`
 
 | Variable           | Default                                  | Description                              |
-| ------------------ | ---------------------------------------- | ---------------------------------------- |
+|--------------------|------------------------------------------|------------------------------------------|
 | `FLAVOR_DIR`       | `./custom-flavor`                        | Directory containing flavor files        |
 | `MEGALINTER_IMAGE` | `megalinter-local:v<MEGALINTER_VERSION>` | Full image reference (name:tag) to build |
 

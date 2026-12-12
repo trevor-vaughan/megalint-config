@@ -677,21 +677,10 @@ class TestApkBuildPackages:
     def test_generation_brackets_the_compiling_sections(
         self, tmp_path,
     ):
-        template_file = tmp_path / "Dockerfile"
-        template_file.write_text(
-            MINIMAL_TEMPLATE, encoding="utf-8",
-        )
-        installs = {
-            "apk": [],
-            "apk_build": ["re2-dev", "perl-dev"],
-            "npm": [],
-            "pip": {"PYTHON_X": ["x"]},
-            "gem": [],
-            "cargo": [],
-            "dockerfile": [],
-        }
-        result = generate_dockerfile(
-            template_file, installs, "test",
+        result = _render_minimal(
+            tmp_path,
+            apk_build=["re2-dev", "perl-dev"],
+            pip={"PYTHON_X": ["x"]},
         )
         # Added before the compiles, deleted after them.
         assert result.index(
@@ -706,21 +695,7 @@ class TestApkBuildPackages:
     ):
         # This repo's own flavor selects no linter declaring apk_build,
         # so adding the feature must not change its generated output.
-        template_file = tmp_path / "Dockerfile"
-        template_file.write_text(
-            MINIMAL_TEMPLATE, encoding="utf-8",
-        )
-        installs = {
-            "apk": [],
-            "npm": [],
-            "pip": {},
-            "gem": [],
-            "cargo": [],
-            "dockerfile": [],
-        }
-        result = generate_dockerfile(
-            template_file, installs, "test",
-        )
+        result = _render_minimal(tmp_path)
         assert ".flavor-build-deps" not in result
 
 
@@ -880,34 +855,43 @@ ENTRYPOINT ["/bin/bash"]
 """
 
 
+def _render_minimal(tmp_path, flavor_name="test", **installs):
+    """Render MINIMAL_TEMPLATE; install categories default to empty."""
+    template_file = tmp_path / "Dockerfile"
+    template_file.write_text(MINIMAL_TEMPLATE, encoding="utf-8")
+    return generate_dockerfile(
+        template_file,
+        {
+            "apk": [],
+            "npm": [],
+            "pip": {},
+            "gem": [],
+            "cargo": [],
+            "dockerfile": [],
+            **installs,
+        },
+        flavor_name,
+    )
+
+
 class TestGenerateDockerfile:
     def test_full_generation(self, tmp_path):
-        template_file = tmp_path / "Dockerfile"
-        template_file.write_text(
-            MINIMAL_TEMPLATE, encoding="utf-8",
-        )
-
-        installs = {
-            "apk": ["bash"],
-            "npm": [],
-            "pip": {
+        result = _render_minimal(
+            tmp_path,
+            flavor_name="my-flavor",
+            apk=["bash"],
+            pip={
                 "PYTHON_RUFF": [
                     "ruff==${PIP_RUFF_VERSION}",
                 ],
             },
-            "gem": [],
-            "cargo": [],
-            "dockerfile": [
+            dockerfile=[
                 (
                     "# renovate: datasource=pypi"
                     " depName=ruff\n"
                     "ARG PIP_RUFF_VERSION=0.15.13"
                 ),
             ],
-        }
-
-        result = generate_dockerfile(
-            template_file, installs, "my-flavor",
         )
         assert "bash" in result
         assert "MEGALINTER_FLAVOR=all" in result
@@ -915,23 +899,7 @@ class TestGenerateDockerfile:
         assert "ENTRYPOINT" in result
 
     def test_preserves_extra_lines(self, tmp_path):
-        template_file = tmp_path / "Dockerfile"
-        template_file.write_text(
-            MINIMAL_TEMPLATE, encoding="utf-8",
-        )
-
-        installs = {
-            "apk": [],
-            "npm": [],
-            "pip": {},
-            "gem": [],
-            "cargo": [],
-            "dockerfile": [],
-        }
-
-        result = generate_dockerfile(
-            template_file, installs, "test",
-        )
+        result = _render_minimal(tmp_path)
         assert "ENTRYPOINT" in result
 
     def test_declares_targetplatform_arg_unconditionally(
@@ -948,28 +916,15 @@ class TestGenerateDockerfile:
         the RUN step fails at build time: `set -eu` makes an
         unset $TARGETPLATFORM reference fatal.
         """
-        template_file = tmp_path / "Dockerfile"
-        template_file.write_text(
-            MINIMAL_TEMPLATE, encoding="utf-8",
-        )
-
-        installs = {
-            "apk": [],
-            "npm": [],
-            "pip": {},
-            "gem": [],
-            "cargo": [],
-            "dockerfile": [
+        result = _render_minimal(
+            tmp_path,
+            dockerfile=[
                 (
                     'RUN case "$TARGETPLATFORM" in \\\n'
                     "  linux/amd64) ARCH=x86_64 ;; \\\n"
                     "esac"
                 ),
             ],
-        }
-
-        result = generate_dockerfile(
-            template_file, installs, "test",
         )
         arg_section = result.split("#ARG__START")[1].split(
             "#ARG__END",
@@ -1026,21 +981,7 @@ class TestInjectSarifFmt:
     def test_full_generation_includes_sarif_fmt(
         self, tmp_path,
     ):
-        template_file = tmp_path / "Dockerfile"
-        template_file.write_text(
-            MINIMAL_TEMPLATE, encoding="utf-8",
-        )
-        installs = {
-            "apk": [],
-            "npm": [],
-            "pip": {},
-            "gem": [],
-            "cargo": [],
-            "dockerfile": [],
-        }
-        result = generate_dockerfile(
-            template_file, installs, "test",
-        )
+        result = _render_minimal(tmp_path)
         assert "sarif-fmt-builder" in result
         assert "COPY --link --from=sarif-fmt-builder" in (
             result
@@ -1182,62 +1123,39 @@ class TestDockerfileHardening:
     generate_dockerfile: HEALTHCHECK, USER suppression,
     wget-to-curl replacement."""
 
-    def _generate(self, tmp_path, installs=None):
-        """Helper: write template and generate."""
-        template_file = tmp_path / "Dockerfile"
-        template_file.write_text(
-            MINIMAL_TEMPLATE, encoding="utf-8",
-        )
-        if installs is None:
-            installs = {
-                "apk": ["bash"],
-                "npm": [],
-                "pip": {},
-                "gem": [],
-                "cargo": [],
-                "dockerfile": [],
-            }
-        return generate_dockerfile(
-            template_file, installs, "test",
-        )
-
     def test_healthcheck_present(self, tmp_path):
-        result = self._generate(tmp_path)
+        result = _render_minimal(tmp_path, apk=["bash"])
         assert "HEALTHCHECK CMD" in result
 
     def test_healthcheck_before_entrypoint(
         self, tmp_path,
     ):
-        result = self._generate(tmp_path)
+        result = _render_minimal(tmp_path, apk=["bash"])
         hc_pos = result.index("HEALTHCHECK CMD")
         ep_pos = result.index("ENTRYPOINT")
         assert hc_pos < ep_pos
 
     def test_user_suppression_checkov(self, tmp_path):
-        result = self._generate(tmp_path)
+        result = _render_minimal(tmp_path, apk=["bash"])
         assert "checkov:skip=CKV_DOCKER_3" in result
 
     def test_user_suppression_trivy(self, tmp_path):
-        result = self._generate(tmp_path)
+        result = _render_minimal(tmp_path, apk=["bash"])
         assert "trivy:ignore:DS-0002" in result
 
     def test_wget_replaced_with_curl(self, tmp_path):
         """Test wget is replaced with curl and URL is preserved."""
-        installs = {
-            "apk": ["bash"],
-            "npm": [],
-            "pip": {},
-            "gem": [],
-            "cargo": [],
-            "dockerfile": [
+        result = _render_minimal(
+            tmp_path,
+            apk=["bash"],
+            dockerfile=[
                 (
                     "RUN wget --tries=5 -q -O -"
                     " https://example.com/install.sh"
                     " | sh -s -- -b /usr/local/bin"
                 ),
             ],
-        }
-        result = self._generate(tmp_path, installs=installs)
+        )
 
         # Combined assertions from both tests
         assert "wget" not in result
@@ -1482,21 +1400,7 @@ class TestInjectLockedConstraints:
     def test_full_generation_constrains_runtime_install(
         self, tmp_path,
     ):
-        template_file = tmp_path / "Dockerfile"
-        template_file.write_text(
-            MINIMAL_TEMPLATE, encoding="utf-8",
-        )
-        installs = {
-            "apk": [],
-            "npm": [],
-            "pip": {},
-            "gem": [],
-            "cargo": [],
-            "dockerfile": [],
-        }
-        result = generate_dockerfile(
-            template_file, installs, "test",
-        )
+        result = _render_minimal(tmp_path)
         assert "uv export -q --frozen" in result
         assert (
             'uv pip install --system -c /constraints.txt -e ".[llm]"'
@@ -1593,26 +1497,15 @@ class TestRelaxApkVersionPins:
     def test_full_generation_relaxes_the_go_pin(
         self, tmp_path,
     ):
-        template_file = tmp_path / "Dockerfile"
-        template_file.write_text(
-            MINIMAL_TEMPLATE, encoding="utf-8",
-        )
-        installs = {
-            "apk": [],
-            "npm": [],
-            "pip": {},
-            "gem": [],
-            "cargo": [],
-            "dockerfile": [
+        result = _render_minimal(
+            tmp_path,
+            dockerfile=[
                 "ARG GO_ALPINE_VERSION=1.26.3-r0",
                 (
                     "RUN apk add --no-cache \\\n"
                     "    go=${GO_ALPINE_VERSION}"
                 ),
             ],
-        }
-        result = generate_dockerfile(
-            template_file, installs, "test",
         )
         assert '"go>=${GO_ALPINE_VERSION}"' in result
         assert "go=${GO_ALPINE_VERSION}" not in result

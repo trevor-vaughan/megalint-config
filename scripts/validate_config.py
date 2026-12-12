@@ -21,6 +21,7 @@ import argparse
 import json
 import logging
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -163,6 +164,22 @@ def load_valid_linter_keys(descriptors_dir: str | Path) -> set[str]:
     return set(enum)
 
 
+def _iter_descriptors(descriptors_dir: str | Path) -> Iterator[dict[str, Any]]:
+    """Yield each descriptor mapping, skipping files that are not mappings.
+
+    Raises:
+        ConfigError: If a descriptor file cannot be read or parsed.
+    """
+    for desc_file in sorted(Path(descriptors_dir).glob(DESCRIPTOR_GLOB)):
+        try:
+            data = yaml.safe_load(desc_file.read_text(encoding="utf-8"))
+        except (OSError, yaml.YAMLError) as e:
+            msg = f"Error reading descriptor {desc_file}: {e}"
+            raise ConfigError(msg) from e
+        if isinstance(data, dict):
+            yield data
+
+
 def load_descriptor_ids(descriptors_dir: str | Path) -> set[str]:
     """Return every descriptor_id defined in the MegaLinter source.
 
@@ -172,19 +189,14 @@ def load_descriptor_ids(descriptors_dir: str | Path) -> set[str]:
     Raises:
         ConfigError: If no descriptors are found.
     """
-    descriptors = Path(descriptors_dir)
-    ids: set[str] = set()
-    for desc_file in sorted(descriptors.glob(DESCRIPTOR_GLOB)):
-        try:
-            data = yaml.safe_load(desc_file.read_text(encoding="utf-8"))
-        except (OSError, yaml.YAMLError) as e:
-            msg = f"Error reading descriptor {desc_file}: {e}"
-            raise ConfigError(msg) from e
-        if isinstance(data, dict) and data.get("descriptor_id"):
-            ids.add(data["descriptor_id"])
+    ids = {
+        data["descriptor_id"]
+        for data in _iter_descriptors(descriptors_dir)
+        if data.get("descriptor_id")
+    }
 
     if not ids:
-        msg = f"No descriptors found in {descriptors}"
+        msg = f"No descriptors found in {descriptors_dir}"
         raise ConfigError(msg)
 
     return ids
@@ -264,16 +276,8 @@ def cargo_toolchain_linter_keys(descriptors_dir: str | Path) -> set[str]:
     Raises:
         ConfigError: If a descriptor file cannot be read or parsed.
     """
-    descriptors = Path(descriptors_dir)
     keys: set[str] = set()
-    for desc_file in sorted(descriptors.glob(DESCRIPTOR_GLOB)):
-        try:
-            data = yaml.safe_load(desc_file.read_text(encoding="utf-8"))
-        except (OSError, yaml.YAMLError) as e:
-            msg = f"Error reading descriptor {desc_file}: {e}"
-            raise ConfigError(msg) from e
-        if not isinstance(data, dict):
-            continue
+    for data in _iter_descriptors(descriptors_dir):
         descriptor_id = data.get("descriptor_id", "")
         descriptor_cargo = bool((data.get("install") or {}).get("cargo"))
         for linter in data.get("linters", []) or []:
