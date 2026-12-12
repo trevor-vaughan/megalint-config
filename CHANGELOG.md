@@ -5,6 +5,52 @@ generated from [Conventional Commits](https://www.conventionalcommits.org) by
 [git-cliff](https://git-cliff.org); do not edit it by hand — run
 `task release:bump` instead.
 
+## [0.7.1] - 2026-12-12
+
+### 🐛 Bug Fixes
+
+- *(lychee)* Ignore local and non-routable addresses in link checks
+- *(ci)* Install bats from pinned bats-core commit instead of apt
+
+### 🚜 Refactor
+
+- *(validate_config)* Share descriptor loading between loaders
+  - Load_descriptor_ids and cargo_toolchain_linter_keys now read descriptors through one _iter_descriptors helper, so both raise the same ConfigError on bad YAML and both skip non-mapping files
+
+### 📚 Documentation
+
+- *(lychee)* Document the new ignore patterns and update the override note in README
+- Fix MD028 blockquote gap in README and compact table separators
+
+### 🎨 Styling
+
+- Fix MegaLinter findings after dependency bump
+- *(tests)* Wrap long assertion messages in the bats install test (ruff E501)
+
+### 🧪 Testing
+
+- *(validate_config)* Cover invalid-YAML and non-mapping descriptors for both loaders
+- Replace repeated Dockerfile fixture setup with a _render_minimal helper (jscpd)
+- Switch parse_megalinter_config tests from NamedTemporaryFile to tmp_path
+
+### ⚙️ Miscellaneous Tasks
+
+- *(deps)* Bump GitHub Actions pins, Task, git-cliff, and GitLab docker image
+- *(deps)* Bump GitHub Actions pins, Task, and uv.lock
+- *(ci)* Bump astral-sh/setup-uv v10.3.3 to v10.4.2
+  - Updated in action.yml, the setup-build-env composite action, and the custom flavor release workflow
+- *(ci)* Bump sigstore/cosign-installer v4.1.3 to v4.1.4
+- *(ci)* Bump anchore/sbom-action v0.24.3 to v0.24.4
+- *(ci)* Bump github/codeql-action/upload-sarif v4.39.3 to v4.39.6
+  - Pins point at peeled commit SHAs. sbom-action and codeql-action use annotated tags, and a tag-object SHA is not a valid `uses:` ref
+- *(gitlab)* Bump Task v3.54.0 to v3.55.0 in the GitLab runner
+  - Task 3.55.0 swaps the coreutils used by inline Taskfile commands. The megalint tasks run through bash scripts, so they are not affected
+- *(deps)* Refresh uv.lock (exceptiongroup 1.3.2, packaging 26.4, pyyaml 6.0.4)
+- *(release)* Install Task through the setup-build-env action with uv and bats turned off
+- *(release)* Reuse the test build's context, Dockerfile and build-args in the push step via YAML anchors
+  - The image that gets smoke-tested and scanned is now built with the same inputs as the one that ships
+- Mark shared checkout/setup steps in check.yml as jscpd-ignored
+
 ## [0.7.0] - 2026-11-03
 
 ### ⚙️ Miscellaneous Tasks
